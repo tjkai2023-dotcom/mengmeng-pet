@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="萌萌宠物">
+<meta name="theme-color" content="#ffe5ec">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<title>萌萌宠物</title>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%;min-height:100dvh}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#ffe5ec,#e7f5ff);
+  color:#5a4a52;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.app{width:min(100%,430px);margin:0 auto;padding:20px}
+.card{
+  background:rgba(255,255,255,.9);
+  border-radius:28px;padding:24px;
+  box-shadow:0 12px 35px rgba(214,132,155,.18);
+}
+h1{margin:0 0 6px;text-align:center;font-size:26px}
+.subtitle{margin:0 0 18px;text-align:center;color:#9b8790;font-size:14px}
+.pet{
+  width:150px;height:150px;margin:12px auto;
+  display:grid;place-items:center;border-radius:50%;
+  background:#fff0f4;font-size:82px;
+  animation:breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.name{text-align:center;font-size:22px;font-weight:bold}
+.status{margin:18px 0}
+.status-row{margin:10px 0;font-size:14px}
+.bar{height:10px;margin-top:5px;overflow:hidden;border-radius:999px;background:#f1e4e9}
+.fill{height:100%;width:80%;border-radius:inherit;background:linear-gradient(90deg,#ff9fbb,#ffc2d1);transition:width .3s}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+button{
+  border:none;border-radius:16px;padding:12px 8px;
+  background:#ffd6e2;color:#6b4d59;font-size:15px;cursor:pointer;
+}
+button:active{transform:scale(.96)}
+.primary{width:100%;background:#ff9fbb;color:#fff;font-weight:bold}
+.secondary{width:100%;margin-top:8px;background:#eee5e9}
+.privacy{margin:14px 0 0;padding:12px;border-radius:14px;background:#fff7d6;font-size:12px;line-height:1.6}
+.chat{display:none;margin-top:16px}
+.messages{height:260px;padding:12px;overflow-y:auto;border-radius:18px;background:#fff8fa}
+.message{max-width:85%;margin:8px 0;padding:10px 13px;border-radius:16px;line-height:1.5;font-size:14px}
+.message.petmsg{background:#ffe1ea}
+.message.user{margin-left:auto;background:#dff2ff}
+.input-row{display:flex;gap:8px;margin-top:12px}
+input{
+  min-width:0;flex:1;border:1px solid #eadce2;border-radius:16px;
+  padding:12px;outline:none;
+}
+.mic{width:46px;flex-shrink:0;background:#dff2ff}
+.pet-options{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}
+.pet-choice{padding:10px 4px;background:#fff0f4;font-size:24px}
+.pet-choice.active{outline:3px solid #ff9fbb;background:#ffd6e2}
+.name-input{width:100%;margin:8px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <!-- 领养页 -->
+  <section class="card" id="adoptPage">
+    <h1>萌萌宠物</h1>
+    <p class="subtitle">挑一个小伙伴，给它取个名字吧</p>
+
+    <div class="pet" id="adoptEmoji">🐱</div>
+
+    <div class="pet-options">
+      <button class="pet-choice active" data-emoji="🐱" data-kind="小猫" onclick="pickPet(this)">🐱</button>
+      <button class="pet-choice" data-emoji="🐶" data-kind="小狗" onclick="pickPet(this)">🐶</button>
+      <button class="pet-choice" data-emoji="🐧" data-kind="企鹅" onclick="pickPet(this)">🐧</button>
+      <button class="pet-choice" data-emoji="🐰" data-kind="小兔" onclick="pickPet(this)">🐰</button>
+      <button class="pet-choice" data-emoji="🐦" data-kind="小鸟" onclick="pickPet(this)">🐦</button>
+    </div>
+
+    <input class="name-input" id="petNameInput" maxlength="10" placeholder="给它取名字（不填就叫小萌）">
+
+    <button class="primary" onclick="adopt()">把它带回家</button>
+
+    <p class="privacy">小提醒：不要发送姓名、住址、学校、定位、账号密码、照片等隐私内容。</p>
+  </section>
+
+  <!-- 主页 -->
+  <section class="card hidden" id="home">
+    <h1>萌萌宠物</h1>
+    <p class="subtitle" id="greeting">有它陪着你，慢慢就不孤单啦</p>
+
+    <div class="pet" id="homeEmoji">🐱</div>
+    <div class="name" id="homeName">小萌</div>
+
+    <div class="status">
+      <div class="status-row">饱饱值<div class="bar"><div class="fill" id="fullness"></div></div></div>
+      <div class="status-row">心情<div class="bar"><div class="fill" id="mood"></div></div></div>
+      <div class="status-row">亲密度<div class="bar"><div class="fill" id="intimacy"></div></div></div>
+    </div>
+
+    <div class="actions">
+      <button onclick="interact('feed')">🍚 喂食</button>
+      <button onclick="interact('pet')">✋ 抚摸</button>
+      <button onclick="interact('play')">🧶 玩耍</button>
+    </div>
+
+    <button class="primary" onclick="openChat()">和它说说话</button>
+    <button class="secondary" onclick="resetAdopt()">换一只 / 重新取名</button>
+
+    <p class="privacy">小提醒：不要发送姓名、住址、学校、定位、账号密码、照片等隐私内容。</p>
+  </section>
+
+  <!-- 聊天页 -->
+  <section class="card chat" id="chatPage">
+    <h1>和<span id="chatName">小萌</span>聊天</h1>
+    <p class="subtitle">温柔、耐心地听你说</p>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-row">
+      <input id="text" placeholder="想和它说什么……">
+      <button class="mic" id="mic" onclick="startVoice()">🎤</button>
+      <button onclick="send()">发送</button>
+    </div>
+
+    <button class="back secondary" onclick="closeChat()">← 回到它身边</button>
+
+    <p class="privacy">语音是否可用，取决于浏览器及设备权限。不要说或发送隐私信息。</p>
+  </section>
+
+</main>
+
+<script>
+const pets = {
+  emoji:"🐱",
+  kind:"小猫",
+  name:"小萌",
+  fullness:80,
+  mood:85,
+  intimacy:60
+};
+
+let selectedEmoji = "🐱";
+let selectedKind = "小猫";
+
+function pickPet(el){
+  document.querySelectorAll(".pet-choice").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  selectedEmoji = el.dataset.emoji;
+  selectedKind = el.dataset.kind;
+  document.getElementById("adoptEmoji").textContent = selectedEmoji;
+}
+
+function adopt(){
+  const custom = document.getElementById("petNameInput").value.trim();
+  pets.emoji = selectedEmoji;
+  pets.kind = selectedKind;
+  pets.name = custom || "小萌";
+  pets.fullness = 80;
+  pets.mood = 85;
+  pets.intimacy = 60;
+  save();
+  showHome();
+}
+
+function showHome(){
+  document.getElementById("adoptPage").classList.add("hidden");
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("chatPage").style.display = "none";
+  document.getElementById("homeEmoji").textContent = pets.emoji;
+  document.getElementById("homeName").textContent = pets.name;
+  document.getElementById("greeting").textContent = pets.name + "陪着你，慢慢就不孤单啦";
+  updateStatus();
+}
+
+function resetAdopt(){
+  if(!confirm("要重新领养、换宠物吗？现在的名字和状态会重置。")) return;
+  localStorage.removeItem("mengmeng_pet");
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("chatPage").style.display = "none";
+  document.getElementById("adoptPage").classList.remove("hidden");
+  document.getElementById("petNameInput").value = "";
+}
+
+function save(){
+  localStorage.setItem("mengmeng_pet", JSON.stringify(pets));
+}
+
+function load(){
+  const raw = localStorage.getItem("mengmeng_pet");
+  if(!raw) return false;
+  try{
+    Object.assign(pets, JSON.parse(raw));
+    return true;
+  }catch(e){ return false; }
+}
+
+function updateStatus(){
+  document.getElementById("fullness").style.width = pets.fullness + "%";
+  document.getElementById("mood").style.width = pets.mood + "%";
+  document.getElementById("intimacy").style.width = pets.intimacy + "%";
+}
+
+function interact(type){
+  if(type==="feed"){
+    pets.fullness = Math.min(100,pets.fullness+12);
+    pets.mood = Math.min(100,pets.mood+3);
+    say("好吃好吃，谢谢你记得照顾我。");
+  }
+  if(type==="pet"){
+    pets.mood = Math.min(100,pets.mood+8);
+    pets.intimacy = Math.min(100,pets.intimacy+5);
+    say("嗯……这样轻轻摸，好舒服呀。");
+  }
+  if(type==="play"){
+    pets.mood = Math.min(100,pets.mood+10);
+    pets.intimacy = Math.min(100,pets.intimacy+7);
+    pets.fullness = Math.max(0,pets.fullness-4);
+    say("一起玩真开心，我会一直陪着你的。");
+  }
+  save();
+  updateStatus();
+}
+
+function openChat(){
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("chatPage").style.display = "block";
+  document.getElementById("chatName").textContent = pets.name;
+  const box = document.getElementById("messages");
+  if(box.children.length===0){
+    addMessage("我是"+pets.name+"，今天过得怎么样呀？","petmsg");
+  }
+  document.getElementById("text").focus();
+}
+
+function closeChat(){
+  document.getElementById("chatPage").style.display = "none";
+  document.getElementById("home").classList.remove("hidden");
+  window.speechSynthesis?.cancel();
+}
+
+function addMessage(text,who){
+  const box = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "message "+who;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function say(text){
+  addMessage(text,"petmsg");
+  if("speechSynthesis" in window){
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN"; u.rate=.9; u.pitch=1.15;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function send(){
+  const input = document.getElementById("text");
+  const text = input.value.trim();
+  if(!text) return;
+  addMessage(text,"user");
+  input.value="";
+  setTimeout(()=>say("我听到啦。你愿意多说一点吗？"+pets.name+"在这里陪着你。"),500);
+}
+
+document.getElementById("text").addEventListener("keydown",e=>{
+  if(e.key==="Enter") send();
+});
+
+function startVoice(){
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!Recognition){
+    say("这个浏览器暂时不支持语音识别，可以先打字。");
+    return;
+  }
+  const r = new Recognition();
+  r.lang="zh-CN"; r.interimResults=false;
+  document.getElementById("mic").textContent="●";
+  say("我在听，请慢慢说。");
+  r.onresult = e=>{ document.getElementById("text").value = e.results[0][0].transcript; };
+  r.onend = ()=>{ document.getElementById("mic").textContent="🎤"; };
+  r.onerror = ()=>{ document.getElementById("mic").textContent="🎤"; say("刚刚没有听清，我们再试一次好不好？"); };
+  r.start();
+}
+
+if(load()) showHome();
+updateStatus();
+</script>
+</body>
+</html>
